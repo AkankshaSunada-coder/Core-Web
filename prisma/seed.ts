@@ -14,6 +14,12 @@ import {
   projectSeeds,
 } from "./seed-data/projects";
 
+import {
+  eventSeeds,
+  eventSeriesSeeds,
+} from "./seed-data/events";
+import { achievementSeeds } from "./seed-data/achievements";
+
 const prisma = new PrismaClient();
 
 const DEFAULT_SETTINGS_ENTRIES: {
@@ -254,7 +260,7 @@ export async function seedLaunchSampleContent() {
     where: { slug: "core-hacksprint-2026" },
     update: {},
     create: {
-      title: "CoRE HackSprint 2026 — 24-Hour Buildathon",
+      title: "CoRE HackSprint 2026 - 24-Hour Buildathon",
       slug: "core-hacksprint-2026",
       tagLine: "Build production systems solving real campus & regional problems.",
       description:
@@ -361,6 +367,22 @@ export async function seedLaunchSampleContent() {
     select: { id: true },
   });
 
+  for (const techSlug of ["nextjs", "typescript", "prisma", "postgresql"]) {
+    const technologyId = techMap.get(techSlug);
+    if (technologyId) {
+      await prisma.projectTechnology.upsert({
+        where: {
+          projectId_technologyId: {
+            projectId: ragProject.id,
+            technologyId,
+          },
+        },
+        update: {},
+        create: { projectId: ragProject.id, technologyId },
+      });
+    }
+  }
+
   const pythonId = techMap.get("python");
   if (pythonId) {
     await prisma.projectTechnology.upsert({
@@ -418,12 +440,109 @@ export async function seedLaunchSampleContent() {
   });
 }
 
+// Issue #17: Seed event series, events, schedules, rules, and achievements
+export async function seedEventsAndAchievements() {
+  // 1. Seed event series using their unique slugs.
+  const seriesMap = new Map<string, string>();
+
+  for (const series of eventSeriesSeeds) {
+    const record = await prisma.eventSeries.upsert({
+      where: { slug: series.slug },
+      update: {
+        name: series.name,
+        description: series.description,
+      },
+      create: series,
+      select: {
+        id: true,
+        slug: true,
+      },
+    });
+
+    seriesMap.set(record.slug, record.id);
+  }
+
+  // 2. Seed events and their related schedule items and rules.
+  for (const seed of eventSeeds) {
+    const {
+      schedule,
+      rules,
+      seriesSlug,
+      ...eventData
+    } = seed;
+
+    const seriesId = seriesMap.get(seriesSlug);
+
+    if (!seriesId) {
+      throw new Error(
+        `Event series not found for slug: ${seriesSlug}`,
+      );
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const event = await tx.event.upsert({
+        where: { slug: eventData.slug },
+        update: {
+          ...eventData,
+          seriesId,
+        },
+        create: {
+          ...eventData,
+          seriesId,
+        },
+        select: {
+          id: true,
+        },
+      });
+
+      // Replace schedule items to prevent duplicates on re-runs.
+      await tx.eventScheduleItem.deleteMany({
+        where: { eventId: event.id },
+      });
+
+      if (schedule.length > 0) {
+        await tx.eventScheduleItem.createMany({
+          data: schedule.map((item) => ({
+            ...item,
+            eventId: event.id,
+          })),
+        });
+      }
+
+      // Replace rules to prevent duplicates on re-runs.
+      await tx.eventRule.deleteMany({
+        where: { eventId: event.id },
+      });
+
+      if (rules.length > 0) {
+        await tx.eventRule.createMany({
+          data: rules.map((rule, index) => ({
+            eventId: event.id,
+            rule,
+            order: index,
+          })),
+        });
+      }
+    });
+  }
+
+  // 3. Seed achievements using their unique slugs.
+  for (const achievement of achievementSeeds) {
+    await prisma.achievement.upsert({
+      where: { slug: achievement.slug },
+      update: achievement,
+      create: achievement,
+    });
+  }
+}
+
 async function main() {
   await seedRoles();
   await seedDefaultSiteSettings();
   await seedBootstrapSuperAdmin();
   await seedTechnologiesAndProjects();
   await seedLaunchSampleContent();
+  await seedEventsAndAchievements();
 }
 
 if (process.env.NODE_ENV !== "test") {
