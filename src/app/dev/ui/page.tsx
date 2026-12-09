@@ -1,6 +1,7 @@
 
 "use client";
 
+import PeopleFiltersSection from "./sections/PeopleFiltersSection";
 import { useState } from "react";
 import Link from "next/link";
 import {
@@ -1074,6 +1075,7 @@ export default function UIShowcasePage() {
       <FeaturedProjectCardSection />
       <ProjectRowSection />
       <ProjectTabsSection />
+      <PeopleFiltersSection />
     </div>
   );
 }
