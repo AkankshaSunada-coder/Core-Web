@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -65,6 +65,7 @@ import { EventPosterCardSkeleton } from "@/components/events/EventPosterCardSkel
 import { EventCardSection } from "@/components/events/EventCardSection";
 import ScheduleTimelineSection from "./sections/ScheduleTimelineSection";
 import EventRulesSection from "./sections/EventRulesSection";
+import RegistrationModalSection from "./sections/RegistrationModalSection";
 import ScrollTypingSection from "./sections/ScrollTypingSection";
 import { FeaturedProjectCardSection } from "./sections/FeaturedProjectCardSection";
 import { ProjectRowSection } from "./sections/ProjectRowSection";
@@ -284,7 +285,7 @@ function BackToTopButtonSection() {
 
       <div className="space-y-3 rounded-xl border border-line-strong bg-card p-5">
         <p className="text-sm font-medium text-fg">
-          Forced Visible Preview (44×44px, rounded-full, bg-card)
+          Forced Visible Preview (44Ã—44px, rounded-full, bg-card)
         </p>
         <div className="flex items-center gap-4">
           <BackToTopButton forceVisible className="!static" />
@@ -296,7 +297,7 @@ function BackToTopButtonSection() {
       </div>
 
       <div className="flex h-[500px] items-center justify-center rounded-xl border border-dashed border-line-strong bg-card/50 p-5 text-center text-sm text-fg3">
-        Tall scroll spacer — scroll down past 400px to test the fixed
+        Tall scroll spacer â€” scroll down past 400px to test the fixed
         bottom-right BackToTopButton in action.
       </div>
     </section>
@@ -907,7 +908,7 @@ export default function UIShowcasePage() {
           keyword="PROJECTS"
           descriptor="what we're building"
           description="A selection of community work."
-          action={{ label: "All projects →", href: "/projects" }}
+          action={{ label: "All projects â†’", href: "/projects" }}
         />
       </section>
 
@@ -973,6 +974,7 @@ export default function UIShowcasePage() {
       <BackToTopButtonSection />
       <ScheduleTimelineSection />
       <EventRulesSection />
+            <RegistrationModalSection />
       <ScrollTypingSection />
 
       <EventCardSection />
